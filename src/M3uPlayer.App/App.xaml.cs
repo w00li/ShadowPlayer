@@ -80,17 +80,25 @@ public partial class App : Application
         Services.Sources = new SourceStore(Services.Db);
         Services.Channels = new ChannelStore(Services.Db);
         Services.Programmes = new ProgrammeStore(Services.Db);
+        var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        var current = new Version(version.Major, version.Minor, Math.Max(0, version.Build));
+        // HttpClient sends no User-Agent, and many IPTV servers answer such a request with 403.
+        HttpClient Client(TimeSpan? timeout = null)
+        {
+            var client = new HttpClient();
+            if (timeout is { } t) client.Timeout = t;
+            client.DefaultRequestHeaders.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue("ShadowPlayer", current.ToString(3)));
+            return client;
+        }
         var tmp = Path.Combine(dir, "tmp");
-        var fetcher = new SourceFetcher(new HttpClient(), [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120)],
+        var fetcher = new SourceFetcher(Client(), [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120)],
             Task.Delay, tmp);
         Services.Refresh = new RefreshService(Services.Db, fetcher, TimeProvider.System, Services.Log);
         DeleteLeftovers(tmp);
         Services.Player = new VlcPlayer(Services.Log);
-        Services.Logos = new LogoCache(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, Path.Combine(dir, "logos"));
+        Services.Logos = new LogoCache(Client(TimeSpan.FromSeconds(10)), Path.Combine(dir, "logos"));
 
         var updates = Path.Combine(dir, "updates");
-        var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
-        var current = new Version(version.Major, version.Minor, Math.Max(0, version.Build));
         UpdateChecker.Clean(updates, current);
         Services.Updates = new ViewModels.UpdateModel(new UpdateChecker(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }, current), updates, current, Services.Log);
 
