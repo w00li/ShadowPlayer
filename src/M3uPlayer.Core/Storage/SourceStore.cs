@@ -42,8 +42,10 @@ public class SourceStore(Database db)
         return Database.Rows(c,
             "SELECT id,kind,location,name,position,interval_minutes,auto_refresh,parent_playlist_id,etag,last_modified," +
             "last_attempt,last_success,last_error,skipped_count,matched_count,channel_count," +
-            // A url-tvg child follows its playlist: a disabled list takes its own guide with it.
-            "COALESCE((SELECT p.enabled FROM source p WHERE p.id=source.parent_playlist_id),enabled) FROM source WHERE kind=@0 ORDER BY position",
+            // A url-tvg child follows its playlist, unless an enabled list's channels are matched to it (lists sharing one url-tvg get one child).
+            "CASE WHEN parent_playlist_id IS NULL THEN enabled ELSE (SELECT p.enabled FROM source p WHERE p.id=source.parent_playlist_id) " +
+            "OR EXISTS(SELECT 1 FROM channel_match m JOIN channel ch ON ch.key=m.channel_key JOIN source ps ON ps.id=ch.source_id AND ps.enabled=1 " +
+            "WHERE m.source_id=source.id) END FROM source WHERE kind=@0 ORDER BY position",
             r => new Source(r.GetInt64(0), (SourceKind)r.GetInt32(1), r.GetString(2), r.GetString(3), r.GetInt32(4),
                 r.GetInt32(5), r.GetInt32(6) != 0, Nullable(r, 7, r.GetInt64), Str(r, 8), Str(r, 9),
                 Time(r, 10), Time(r, 11), Str(r, 12),

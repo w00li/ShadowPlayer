@@ -128,11 +128,12 @@ public class ChannelStore(Database db)
         Database.Exec(c, on ? "INSERT OR IGNORE INTO favorite(channel_key) VALUES(@0)" : "DELETE FROM favorite WHERE channel_key=@0", key);
     }
 
-    /// <summary>Largest archive length among channels, clamped because playlist values are untrusted; 0 when none has archive.</summary>
+    /// <summary>Largest archive length among channels, clamped because playlist values are untrusted; 0 when none has archive.
+    /// Counts disabled lists too: it sets EPG retention, and pruning must not drop the archive guide a list needs once re-enabled.</summary>
     public int MaxCatchupDays()
     {
         using var c = db.Open();
-        var max = Database.Exec(c, "SELECT MAX(c.catchup_days) FROM channel c " + Live + "WHERE c.catchup_days>0");
+        var max = Database.Exec(c, "SELECT MAX(catchup_days) FROM channel WHERE catchup_days>0");
         return max is null ? 0 : (int)Math.Min(Convert.ToInt64(max), MaxArchiveDays);
     }
 

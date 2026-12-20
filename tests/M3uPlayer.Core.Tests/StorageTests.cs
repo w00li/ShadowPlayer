@@ -681,6 +681,26 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void Shared_url_tvg_guide_stays_enabled_while_an_enabled_list_uses_it()
+    {
+        var (a, _) = ListsWithFavorite(); // both lists carry tvg-id e1
+        var child = _sources.Add(SourceKind.Epg, "u", "U", parentPlaylistId: a);
+        _programmes.ImportEpg(child, Xml("e1", (Now, Now.AddHours(1), "T")), Now, 7);
+        _programmes.RebuildMatches();
+        _sources.SetEnabled(a, false);
+        Assert.True(_sources.List(SourceKind.Epg).Single(s => s.Id == child).Enabled);
+    }
+
+    [Fact]
+    public void Archive_length_still_counts_disabled_lists()
+    {
+        var (a, b) = ListsWithFavorite();
+        _channels.Replace(b, [Entry("2", "Beta", "Sport", days: 7)]);
+        _sources.SetEnabled(b, false);
+        Assert.Equal(7, _channels.MaxCatchupDays()); // retention must not prune the archive a disabled list will need again
+    }
+
+    [Fact]
     public void Version_2_database_migrates_with_lists_enabled()
     {
         _sources.Add(SourceKind.Playlist, "a", "A");
