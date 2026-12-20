@@ -30,6 +30,8 @@ public sealed class PreferencesTests : IDisposable
         Assert.Equal(3, p.HideControlsSeconds);
         Assert.Equal(720, p.DefaultIntervalMinutes);
         Assert.True(p.CheckUpdates);
+        Assert.True(p.CategoryPane);
+        Assert.Equal("all", p.ChannelSource);
     }
 
     [Fact]
@@ -39,11 +41,21 @@ public sealed class PreferencesTests : IDisposable
         {
             Theme = "dark", Autostart = true, StartFullscreen = true, HwDecoding = false,
             BufferMs = 5000, SeekSeconds = 30, HideControlsSeconds = 10, DefaultIntervalMinutes = 1440, CheckUpdates = false,
+            CategoryPane = false, ChannelSource = "favorites",
         };
         var again = new Preferences(_db);
         Assert.Equal(("dark", true, true, false), (again.Theme, again.Autostart, again.StartFullscreen, again.HwDecoding));
         Assert.Equal((5000, 30, 10, 1440), (again.BufferMs, again.SeekSeconds, again.HideControlsSeconds, again.DefaultIntervalMinutes));
         Assert.False(again.CheckUpdates);
+        Assert.Equal((false, "favorites"), (again.CategoryPane, again.ChannelSource));
+    }
+
+    [Fact]
+    public void Unknown_channel_source_reads_as_all()
+    {
+        _db.SetSetting("ui.channelSource", "sport");
+        Assert.Equal("all", new Preferences(_db).ChannelSource);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Preferences(_db).ChannelSource = "sport");
     }
 
     [Theory]

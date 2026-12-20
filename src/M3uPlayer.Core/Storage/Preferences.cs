@@ -15,6 +15,7 @@ public sealed class Preferences(Database db)
     public static readonly IReadOnlyList<int> BufferChoices = [1000, 1500, 3000, 5000, 10000];
     public static readonly IReadOnlyList<int> SeekChoices = [5, 10, 15, 30, 60];
     public static readonly IReadOnlyList<int> HideControlsChoices = [2, 3, 5, 10];
+    public static readonly IReadOnlyList<string> ChannelSourceChoices = ["all", "favorites"];
     public static readonly IReadOnlyList<int> IntervalChoices = [60, 180, 360, 720, 1440, 2880, 10080];
 
     /// <summary>The one place that names each refresh interval, for every list that offers them.</summary>
@@ -33,6 +34,9 @@ public sealed class Preferences(Database db)
     public int BufferMs { get => Int("playback.bufferMs", BufferChoices, 1500); set => Put("playback.bufferMs", value, BufferChoices); }
     public int SeekSeconds { get => Int("playback.seekSeconds", SeekChoices, 10); set => Put("playback.seekSeconds", value, SeekChoices); }
     public int HideControlsSeconds { get => Int("playback.hideControlsSeconds", HideControlsChoices, 3); set => Put("playback.hideControlsSeconds", value, HideControlsChoices); }
+    public bool CategoryPane { get => Bool("ui.categoryPane", true); set => db.SetSetting("ui.categoryPane", value ? "1" : "0"); }
+    /// <summary>Which list the Live page shows while the category pane is off.</summary>
+    public string ChannelSource { get => Text("ui.channelSource", ChannelSourceChoices, "all"); set => Put("ui.channelSource", value, ChannelSourceChoices); }
     public int DefaultIntervalMinutes { get => Int(DefaultIntervalKey, IntervalChoices, 720); set => Put(DefaultIntervalKey, value, IntervalChoices); }
 
     private string Text(string key, IReadOnlyList<string> choices, string fallback) =>
