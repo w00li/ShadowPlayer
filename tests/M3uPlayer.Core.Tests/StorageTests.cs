@@ -83,7 +83,7 @@ public sealed class StorageTests : IDisposable
         var again = new Database(_path);
         Assert.Single(new SourceStore(again).List(SourceKind.Playlist));
         using var c = again.Open();
-        Assert.Equal(2L, Scalar(c, "PRAGMA user_version"));
+        Assert.Equal(3L, Scalar(c, "PRAGMA user_version"));
         Assert.Equal("wal", Scalar(c, "PRAGMA journal_mode"));
     }
 
@@ -608,6 +608,91 @@ public sealed class StorageTests : IDisposable
         public override int Read(byte[] buffer, int offset, int count) { Fire(); return base.Read(buffer, offset, count); }
         public override int Read(Span<byte> buffer) { Fire(); return base.Read(buffer); }
         public override int ReadByte() { Fire(); return base.ReadByte(); }
+    }
+
+    // ---- enabled / disabled playlists ----
+
+    private (long A, long B) ListsWithFavorite()
+    {
+        var a = _sources.Add(SourceKind.Playlist, "a", "A");
+        var b = _sources.Add(SourceKind.Playlist, "b", "B");
+        _channels.Replace(a, [Entry("1", "Alpha", "News", tvgId: "e1")]);
+        _channels.Replace(b, [Entry("2", "Beta", "Sport", tvgId: "e1")]);
+        _channels.SetFavorite("2", true);
+        return (a, b);
+    }
+
+    [Fact]
+    public void Disabled_playlist_channels_disappear_everywhere()
+    {
+        var (_, b) = ListsWithFavorite();
+        var epg = _sources.Add(SourceKind.Epg, "e", "E");
+        _programmes.ImportEpg(epg, Xml("e1", (Now, Now.AddHours(1), "Match")), Now, 7);
+        _programmes.RebuildMatches();
+        Assert.Contains("2", _programmes.SearchProgrammeChannels("Match", Now));
+
+        _sources.SetEnabled(b, false);
+
+        Assert.DoesNotContain(_channels.All(), c => c.Key == "2");
+        Assert.DoesNotContain(_channels.All(includeHidden: true), c => c.Key == "2");
+        Assert.Empty(_channels.ByCategory("Sport"));
+        Assert.Empty(_channels.Favorites());
+        Assert.Empty(_channels.Search("Beta"));
+        Assert.Null(_channels.Find("2"));
+        Assert.Equal(1, _channels.CountAll());
+        Assert.Equal(1, _channels.CountAll(includeHidden: true));
+        Assert.Equal(0, _channels.CountFavorites());
+        Assert.DoesNotContain(_channels.Categories(), c => c.Name == "Sport");
+        Assert.Equal(["1"], _programmes.SearchProgrammeChannels("Match", Now));
+    }
+
+    [Fact]
+    public void Reenabled_playlist_comes_back_with_its_favorite()
+    {
+        var (_, b) = ListsWithFavorite();
+        _sources.SetEnabled(b, false);
+        _sources.SetEnabled(b, true);
+        var fav = Assert.Single(_channels.Favorites());
+        Assert.Equal("2", fav.Key);
+        Assert.True(fav.IsFavorite);
+        Assert.True(_sources.List(SourceKind.Playlist).Single(s => s.Id == b).Enabled);
+    }
+
+    [Fact]
+    public void Refreshing_a_disabled_playlist_keeps_it_disabled()
+    {
+        var (_, b) = ListsWithFavorite();
+        _sources.SetEnabled(b, false);
+        _channels.Replace(b, [Entry("2", "Beta", "Sport"), Entry("3", "Gamma")]);
+        Assert.False(_sources.List(SourceKind.Playlist).Single(s => s.Id == b).Enabled);
+        Assert.Empty(_channels.Search("Gamma"));
+    }
+
+    [Fact]
+    public void Epg_child_of_disabled_playlist_reports_disabled()
+    {
+        var (_, b) = ListsWithFavorite();
+        var child = _sources.Add(SourceKind.Epg, "c", "C", parentPlaylistId: b);
+        var manual = _sources.Add(SourceKind.Epg, "m", "M");
+        _sources.SetEnabled(b, false);
+        var epgs = _sources.List(SourceKind.Epg);
+        Assert.False(epgs.Single(s => s.Id == child).Enabled);
+        Assert.True(epgs.Single(s => s.Id == manual).Enabled);
+    }
+
+    [Fact]
+    public void Version_2_database_migrates_with_lists_enabled()
+    {
+        _sources.Add(SourceKind.Playlist, "a", "A");
+        using (var c = _db.Open())
+        {
+            Scalar(c, "ALTER TABLE source DROP COLUMN enabled");
+            Scalar(c, "PRAGMA user_version=2");
+        }
+        var db = new Database(_path);
+        Assert.True(new SourceStore(db).List(SourceKind.Playlist).Single().Enabled);
+        using var check = db.Open();
+        Assert.Equal(3L, Convert.ToInt64(Scalar(check, "PRAGMA user_version")));
     }
 }
 

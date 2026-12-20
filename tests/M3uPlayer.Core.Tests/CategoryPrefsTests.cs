@@ -126,11 +126,12 @@ public sealed class CategoryPrefsTests : IDisposable
         using (var c = _db.Open())
         {
             Sql(c, "DROP TABLE category_pref");
+            Sql(c, "ALTER TABLE source DROP COLUMN enabled"); // a version 1 database predates it too
             Sql(c, "PRAGMA user_version=1");
         }
         SqliteConnection.ClearAllPools();
         var db = new Database(_path);
-        using (var c = db.Open()) Assert.Equal(2L, Convert.ToInt64(Sql(c, "PRAGMA user_version")));
+        using (var c = db.Open()) Assert.Equal(3L, Convert.ToInt64(Sql(c, "PRAGMA user_version")));
         var channels = new ChannelStore(db);
         Assert.Equal(4, channels.CountAll());
         channels.SetCategoryPref("A", false, true);

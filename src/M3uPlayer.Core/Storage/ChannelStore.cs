@@ -17,8 +17,11 @@ public class ChannelStore(Database db)
 
     private const string Select =
         "SELECT c.key,c.source_id,c.name,c.url,c.logo,c.category,c.shift_hours,c.catchup_type,c.catchup_source,c.catchup_days," +
-        "c.user_agent,c.referrer,f.channel_key IS NOT NULL FROM channel c JOIN source s ON s.id=c.source_id " +
+        "c.user_agent,c.referrer,f.channel_key IS NOT NULL FROM channel c " + Live +
         "LEFT JOIN favorite f ON f.channel_key=c.key ";
+
+    // Channels of a disabled playlist stay stored but are left out of every read; Replace still sees them, so keys stay stable.
+    private const string Live = "JOIN source s ON s.id=c.source_id AND s.enabled=1 ";
 
     private const string Order = " ORDER BY s.position, c.rowid";
 
@@ -66,7 +69,7 @@ public class ChannelStore(Database db)
         using var c = db.Open();
         return Database.Rows(c,
             "SELECT x.category, COUNT(*), COALESCE(MAX(p.pinned),0), COALESCE(MAX(p.hidden),0) FROM (SELECT c.category, " +
-            "ROW_NUMBER() OVER (ORDER BY s.position, c.rowid) rn FROM channel c JOIN source s ON s.id=c.source_id) x " +
+            "ROW_NUMBER() OVER (ORDER BY s.position, c.rowid) rn FROM channel c " + Live + ") x " +
             "LEFT JOIN category_pref p ON p.name=x.category GROUP BY x.category ORDER BY COALESCE(MAX(p.pinned),0) DESC, MIN(rn)",
             r => new CategoryCount(r.GetString(0), r.GetInt32(1), r.GetInt64(2) != 0, r.GetInt64(3) != 0));
     }
@@ -91,13 +94,13 @@ public class ChannelStore(Database db)
     public int CountAll(bool includeHidden = false)
     {
         using var c = db.Open();
-        return Convert.ToInt32(Database.Exec(c, "SELECT COUNT(*) FROM channel c" + (includeHidden ? "" : " WHERE " + Visible)));
+        return Convert.ToInt32(Database.Exec(c, "SELECT COUNT(*) FROM channel c " + Live + (includeHidden ? "" : " WHERE " + Visible)));
     }
 
     public int CountFavorites()
     {
         using var c = db.Open();
-        return Convert.ToInt32(Database.Exec(c, "SELECT COUNT(*) FROM channel c JOIN favorite f ON f.channel_key=c.key"));
+        return Convert.ToInt32(Database.Exec(c, "SELECT COUNT(*) FROM channel c " + Live + "JOIN favorite f ON f.channel_key=c.key"));
     }
 
     public IReadOnlyList<Channel> ByCategory(string name) => Query("WHERE c.category=@0", name);
@@ -129,7 +132,7 @@ public class ChannelStore(Database db)
     public int MaxCatchupDays()
     {
         using var c = db.Open();
-        var max = Database.Exec(c, "SELECT MAX(catchup_days) FROM channel WHERE catchup_days>0");
+        var max = Database.Exec(c, "SELECT MAX(c.catchup_days) FROM channel c " + Live + "WHERE c.catchup_days>0");
         return max is null ? 0 : (int)Math.Min(Convert.ToInt64(max), MaxArchiveDays);
     }
 

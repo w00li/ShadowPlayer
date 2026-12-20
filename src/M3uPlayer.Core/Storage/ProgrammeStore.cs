@@ -153,7 +153,7 @@ public class ProgrammeStore(Database db)
         var escaped = q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
         using var c = db.Open();
         return Database.Rows(c,
-            "SELECT c.key FROM channel c JOIN source s ON s.id=c.source_id WHERE EXISTS(SELECT 1 FROM channel_match m JOIN programme p " +
+            "SELECT c.key FROM channel c JOIN source s ON s.id=c.source_id AND s.enabled=1 WHERE EXISTS(SELECT 1 FROM channel_match m JOIN programme p " +
             $"ON p.source_id=m.source_id AND p.epg_channel_id=m.epg_channel_id WHERE m.channel_key=c.key AND p.stop_utc+{ShiftSeconds}>@1 " +
             "AND p.title_norm LIKE @0 ESCAPE '\\') ORDER BY s.position, c.rowid",
             r => r.GetString(0), $"%{escaped}%", from.ToUnixTimeSeconds());

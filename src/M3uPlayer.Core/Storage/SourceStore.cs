@@ -7,7 +7,7 @@ public enum SourceKind { Playlist, Epg }
 public record Source(
     long Id, SourceKind Kind, string Location, string Name, int Position, int IntervalMinutes, bool AutoRefresh,
     long? ParentPlaylistId, string? ETag, string? LastModified, DateTimeOffset? LastAttempt, DateTimeOffset? LastSuccess,
-    string? LastError, int SkippedCount, int MatchedCount, int ChannelCount);
+    string? LastError, int SkippedCount, int MatchedCount, int ChannelCount, bool Enabled = true);
 
 public class SourceStore(Database db)
 {
@@ -41,11 +41,13 @@ public class SourceStore(Database db)
         using var c = db.Open();
         return Database.Rows(c,
             "SELECT id,kind,location,name,position,interval_minutes,auto_refresh,parent_playlist_id,etag,last_modified," +
-            "last_attempt,last_success,last_error,skipped_count,matched_count,channel_count FROM source WHERE kind=@0 ORDER BY position",
+            "last_attempt,last_success,last_error,skipped_count,matched_count,channel_count," +
+            // A url-tvg child follows its playlist: a disabled list takes its own guide with it.
+            "COALESCE((SELECT p.enabled FROM source p WHERE p.id=source.parent_playlist_id),enabled) FROM source WHERE kind=@0 ORDER BY position",
             r => new Source(r.GetInt64(0), (SourceKind)r.GetInt32(1), r.GetString(2), r.GetString(3), r.GetInt32(4),
                 r.GetInt32(5), r.GetInt32(6) != 0, Nullable(r, 7, r.GetInt64), Str(r, 8), Str(r, 9),
                 Time(r, 10), Time(r, 11), Str(r, 12),
-                r.GetInt32(13), r.GetInt32(14), r.GetInt32(15)), (int)kind);
+                r.GetInt32(13), r.GetInt32(14), r.GetInt32(15), r.GetInt32(16) != 0), (int)kind);
     }
 
     /// <summary>Cascades (foreign keys) to the source's channels, matches, EPG data and child url-tvg source. Favorites stay by design.</summary>
@@ -65,6 +67,13 @@ public class SourceStore(Database db)
         ids.Insert(Math.Clamp(newPosition, 0, ids.Count), id);
         for (var i = 0; i < ids.Count; i++) Database.Exec(c, "UPDATE source SET position=@0 WHERE id=@1", i, ids[i]);
         tx.Commit();
+    }
+
+    /// <summary>A disabled playlist keeps its channels, matches and favourites; they are only left out of every read.</summary>
+    public void SetEnabled(long id, bool enabled)
+    {
+        using var c = db.Open();
+        Database.Exec(c, "UPDATE source SET enabled=@0 WHERE id=@1", enabled, id);
     }
 
     public void SetInterval(long id, int minutes, bool auto)

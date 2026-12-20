@@ -10,7 +10,8 @@ public class Database
             position INTEGER NOT NULL, interval_minutes INTEGER NOT NULL DEFAULT 720, auto_refresh INTEGER NOT NULL DEFAULT 1,
             parent_playlist_id INTEGER REFERENCES source(id) ON DELETE CASCADE,
             etag TEXT, last_modified TEXT, last_attempt INTEGER, last_success INTEGER, last_error TEXT,
-            skipped_count INTEGER NOT NULL DEFAULT 0, matched_count INTEGER NOT NULL DEFAULT 0, channel_count INTEGER NOT NULL DEFAULT 0);
+            skipped_count INTEGER NOT NULL DEFAULT 0, matched_count INTEGER NOT NULL DEFAULT 0, channel_count INTEGER NOT NULL DEFAULT 0,
+            enabled INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE channel(
             key TEXT PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES source(id) ON DELETE CASCADE,
             name TEXT NOT NULL, norm_name TEXT NOT NULL, url TEXT NOT NULL, logo TEXT, category TEXT NOT NULL,
@@ -46,14 +47,22 @@ public class Database
         {
             using var tx = c.BeginTransaction();
             Exec(c, Schema);
-            Exec(c, "PRAGMA user_version=2");
+            Exec(c, "PRAGMA user_version=3");
             tx.Commit();
+            return;
         }
-        else if (version < 2)
+        if (version < 2)
         {
             using var tx = c.BeginTransaction();
             Exec(c, "CREATE TABLE IF NOT EXISTS category_pref(name TEXT PRIMARY KEY, pinned INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)");
             Exec(c, "PRAGMA user_version=2");
+            tx.Commit();
+        }
+        if (version < 3)
+        {
+            using var tx = c.BeginTransaction();
+            Exec(c, "ALTER TABLE source ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1");
+            Exec(c, "PRAGMA user_version=3");
             tx.Commit();
         }
     }
