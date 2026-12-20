@@ -34,7 +34,7 @@ The version is set in one place: `<Version>` in `src/M3uPlayer.App/M3uPlayer.App
 
 1. Raise `<Version>` (for example `1.1.0`) and commit.
 2. Build: `dotnet publish src/M3uPlayer.App -c Release -r win-x64 -p:Platform=x64 --self-contained -o artifacts/publish`.
-3. Tag and push: `git tag v1.1.0` and `git push --follow-tags`.
+3. Tag and push: `git tag -a v1.1.0 -m "ShadowPlayer 1.1.0"` and `git push --follow-tags`. The tag must be annotated (`-a`): `--follow-tags` skips lightweight tags, and `gh release create` then refuses an unpushed tag. If a lightweight tag is already made, push it by name: `git push <remote> v1.1.0`.
 4. Create the GitHub release with the installer: `gh release create v1.1.0 artifacts/installer/ShadowPlayer-Setup-1.1.0.exe --title "ShadowPlayer 1.1.0" --notes "..."`.
 
 Tags follow `v<major>.<minor>.<patch>`.
