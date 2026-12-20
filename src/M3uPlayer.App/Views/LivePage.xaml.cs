@@ -37,7 +37,7 @@ public sealed partial class LivePage : Page
         Vm.AutoStarted += () => { if (App.Services.Prefs.StartFullscreen) App.MainWindow?.SetFullscreen(true); };
         Vm.Guide.Loaded += OnGuideLoaded;
         Vm.Guide.PropertyChanged += (_, _) => _ = LoadPictureAsync();
-        Vm.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Vm.CategoriesCollapsed)) UpdateCategoryPane(); };
+        Vm.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Vm.CategoriesCollapsed) or nameof(Vm.CategoryPaneOn)) UpdateCategoryPane(); };
         InitControls();
         // DataChanged fires on a worker thread.
         _onDataChanged = () => DispatcherQueue.TryEnqueue(() => Safe.Run(Vm.OnDataChangedAsync));
@@ -141,12 +141,13 @@ public sealed partial class LivePage : Page
     {
         if (_fullscreen) return; // the video owns the window; leaving fullscreen runs this again
         var narrow = ActualWidth < NarrowWidth;
-        var show = !Vm.CategoriesCollapsed && !narrow;
+        var off = !Vm.CategoryPaneOn; // turned off in Settings: no pane, no drop-down, no collapse button
+        var show = !off && !Vm.CategoriesCollapsed && !narrow;
         CategoryCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         CategoryColumn.Width = show ? new GridLength(200) : new GridLength(0);
         ChannelColumn.Width = new GridLength(ActualWidth < TightWidth ? 280 : 320);
-        CategoryCombo.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
-        CategoryToggle.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; // below the limit the drop-down is the only way
+        CategoryCombo.Visibility = show || off ? Visibility.Collapsed : Visibility.Visible;
+        CategoryToggle.Visibility = narrow || off ? Visibility.Collapsed : Visibility.Visible; // below the limit the drop-down is the only way
         // A zero-width column still takes a spacing slot; give it back to the video.
         RightColumn.Margin = new Thickness(show ? 0 : -8, 0, 0, 0);
         Layout.ColumnSpacing = 8;

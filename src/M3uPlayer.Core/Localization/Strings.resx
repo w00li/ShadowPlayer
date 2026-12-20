@@ -252,6 +252,18 @@
   <data name="Settings_Enabled" xml:space="preserve">
     <value>Lista włączona</value>
   </data>
+  <data name="Settings_CategoryPane" xml:space="preserve">
+    <value>Panel kategorii</value>
+  </data>
+  <data name="Settings_ChannelSource" xml:space="preserve">
+    <value>Kanały z listy (gdy panel jest wyłączony)</value>
+  </data>
+  <data name="Settings_ChannelSourceAll" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="Settings_ChannelSourceFavorites" xml:space="preserve">
+    <value>Ulubione</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Odświeżanie automatyczne</value>
   </data>

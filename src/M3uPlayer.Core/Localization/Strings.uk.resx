@@ -252,6 +252,18 @@
   <data name="Settings_Enabled" xml:space="preserve">
     <value>Список увімкнено</value>
   </data>
+  <data name="Settings_CategoryPane" xml:space="preserve">
+    <value>Панель категорій</value>
+  </data>
+  <data name="Settings_ChannelSource" xml:space="preserve">
+    <value>Канали зі списку (коли панель вимкнено)</value>
+  </data>
+  <data name="Settings_ChannelSourceAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Settings_ChannelSourceFavorites" xml:space="preserve">
+    <value>Обране</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Автоматичне оновлення</value>
   </data>

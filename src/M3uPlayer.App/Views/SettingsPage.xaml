@@ -134,6 +134,9 @@
             </StackPanel>
 
             <StackPanel x:Name="CategoriesTab" Spacing="8" Visibility="Collapsed">
+                <ToggleSwitch x:Name="CategoryPaneSwitch" Header="{l:Tr Key=Settings_CategoryPane}"
+                              OnContent="{l:Tr Key=Settings_On}" OffContent="{l:Tr Key=Settings_Off}" />
+                <ComboBox x:Name="ChannelSourceBox" MinWidth="240" Header="{l:Tr Key=Settings_ChannelSource}" Margin="0,0,0,16" />
                 <TextBlock x:Name="NoCategories" Text="{l:Tr Key=Settings_NoCategories}" Visibility="Collapsed"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <ItemsControl x:Name="CategoryRows" ItemTemplate="{StaticResource CategoryRowTemplate}" />

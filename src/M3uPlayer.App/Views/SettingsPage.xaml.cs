@@ -76,6 +76,12 @@ public sealed partial class SettingsPage : Page
         Toggle(FullscreenSwitch, p.StartFullscreen, v => p.StartFullscreen = v);
         Toggle(HwSwitch, p.HwDecoding, v => p.HwDecoding = v);
         Toggle(CheckUpdatesSwitch, p.CheckUpdates, v => p.CheckUpdates = v);
+        Choice(ChannelSourceBox, Preferences.ChannelSourceChoices, [Strings.Settings_ChannelSourceAll, Strings.Settings_ChannelSourceFavorites],
+            p.ChannelSource, v => p.ChannelSource = v);
+        Toggle(CategoryPaneSwitch, p.CategoryPane, v => p.CategoryPane = v);
+        // The source only applies without the pane; with it, the pane picks the list.
+        ChannelSourceBox.IsEnabled = !CategoryPaneSwitch.IsOn;
+        CategoryPaneSwitch.Toggled += (_, _) => ChannelSourceBox.IsEnabled = !CategoryPaneSwitch.IsOn;
     }
 
     // A save that fails puts the control back on the saved value, so it never shows what is not in effect.

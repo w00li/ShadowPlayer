@@ -171,9 +171,29 @@ public sealed partial class LiveViewModel : Observable, IDisposable
     /// The page is shown. Done once the channel list and the selection are current, so the caller may resume playback after it:
     /// a channel that was removed meanwhile must not start again.
     /// </summary>
+    /// <summary>False when the viewer turned the category pane off in Settings; the list then comes from <see cref="_forcedCategory"/>.</summary>
+    public bool CategoryPaneOn { get; private set; } = true;
+
+    // Set while the pane is off: All or Favorites, chosen in Settings. Never saved as the last category, so turning the pane on restores it.
+    private string? _forcedCategory;
+
+    private void ApplyPanePreference()
+    {
+        var p = App.Services.Prefs;
+        var on = p.CategoryPane;
+        _forcedCategory = on ? null : p.ChannelSource == "favorites" ? CategoryItem.FavoritesKey : CategoryItem.AllKey;
+        if (on && !CategoryPaneOn)
+        {
+            SelectedCategory = null; // drop the forced pick; ApplyCategories falls back to the saved category
+            _startCategory = _db.GetSetting(CategorySetting) ?? CategoryItem.AllKey;
+        }
+        if (on != CategoryPaneOn) { CategoryPaneOn = on; Raise(nameof(CategoryPaneOn)); }
+    }
+
     public async Task StartAsync()
     {
         _tickTimer.Start();
+        ApplyPanePreference();
         var first = !_restored;
         _restored = true;
         if (first)
@@ -231,7 +251,7 @@ public sealed partial class LiveViewModel : Observable, IDisposable
     {
         var version = ++_reloadVersion;
         var query = _searchText.Trim();
-        var category = SelectedCategory?.Key ?? _startCategory;
+        var category = _forcedCategory ?? SelectedCategory?.Key ?? _startCategory;
         var now = _time.GetUtcNow();
         var data = await Task.Run(() =>
         {
@@ -302,7 +322,7 @@ public sealed partial class LiveViewModel : Observable, IDisposable
             Categories.Clear();
             foreach (var w in wanted) Categories.Add(new CategoryItem(w.Key, w.Name, w.Count, w.Pinned));
         }
-        var selected = Categories.FirstOrDefault(c => c.Key == (SelectedCategory?.Key ?? _startCategory)) ?? Categories[0];
+        var selected = Categories.FirstOrDefault(c => c.Key == (_forcedCategory ?? SelectedCategory?.Key ?? _startCategory)) ?? Categories[0];
         if (!ReferenceEquals(selected, SelectedCategory)) { SelectedCategory = selected; Raise(nameof(SelectedCategory)); }
     }
 
