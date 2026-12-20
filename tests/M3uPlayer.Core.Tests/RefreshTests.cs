@@ -783,6 +783,14 @@ public sealed class RefreshTests : IDisposable
 
     // ---- IsDue ----
 
+    [Fact]
+    public void IsDue_disabled_source_is_never_due()
+    {
+        var off = Due(null, null) with { Enabled = false };
+        Assert.False(RefreshService.IsDue(off, T0, false));
+        Assert.False(RefreshService.IsDue(off, T0, true));
+    }
+
     private static Source Due(DateTimeOffset? attempt, DateTimeOffset? success, bool auto = true, int minutes = 60) =>
         new(1, SourceKind.Playlist, "x", "x", 0, minutes, auto, null, null, null, attempt, success, null, 0, 0, 0);
 

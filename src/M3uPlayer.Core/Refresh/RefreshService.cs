@@ -24,7 +24,7 @@ public class RefreshService(Database db, SourceFetcher fetcher, TimeProvider clo
 
     public static bool IsDue(Source source, DateTimeOffset now, bool atStartup)
     {
-        if (!source.AutoRefresh) return false;
+        if (!source.AutoRefresh || !source.Enabled) return false; // a manual refresh (no due check) still reaches a disabled list
         var last = atStartup ? source.LastSuccess : source.LastAttempt;
         // A timestamp in the future (clock change) must not stop refreshing.
         return last is null || last > now || now - last >= TimeSpan.FromMinutes(source.IntervalMinutes);
