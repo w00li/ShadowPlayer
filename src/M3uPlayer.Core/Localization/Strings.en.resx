@@ -249,6 +249,9 @@
   <data name="Interval_7d" xml:space="preserve">
     <value>7 days</value>
   </data>
+  <data name="Settings_Enabled" xml:space="preserve">
+    <value>List enabled</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Automatic refresh</value>
   </data>
@@ -401,6 +404,9 @@
   </data>
   <data name="Settings_Error" xml:space="preserve">
     <value>Error: {0}</value>
+  </data>
+  <data name="Settings_SaveEnabledFailed" xml:space="preserve">
+    <value>Could not save whether the list is enabled. Try again.</value>
   </data>
   <data name="Settings_SaveScheduleFailed" xml:space="preserve">
     <value>Could not save the refresh setting. Try again.</value>

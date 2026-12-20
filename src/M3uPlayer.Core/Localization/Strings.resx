@@ -249,6 +249,9 @@
   <data name="Interval_7d" xml:space="preserve">
     <value>7 dni</value>
   </data>
+  <data name="Settings_Enabled" xml:space="preserve">
+    <value>Lista włączona</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Odświeżanie automatyczne</value>
   </data>
@@ -401,6 +404,9 @@
   </data>
   <data name="Settings_Error" xml:space="preserve">
     <value>Błąd: {0}</value>
+  </data>
+  <data name="Settings_SaveEnabledFailed" xml:space="preserve">
+    <value>Nie udało się zapisać, czy lista jest włączona. Spróbuj ponownie.</value>
   </data>
   <data name="Settings_SaveScheduleFailed" xml:space="preserve">
     <value>Nie udało się zapisać ustawienia odświeżania. Spróbuj ponownie.</value>

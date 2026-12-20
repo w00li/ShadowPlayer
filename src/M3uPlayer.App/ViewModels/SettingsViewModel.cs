@@ -36,6 +36,8 @@ public sealed class SourceRow : INotifyPropertyChanged
     public string Location { get; private set; } = "";
     public int IntervalIndex { get; private set; }
     public bool AutoRefresh { get; private set; }
+    public bool Enabled { get; private set; }
+    public bool ShowEnabled => !IsEpg; // url-tvg guides follow their playlist; manual guides have no switch
     public string LastSuccessText { get; private set; } = "";
     public string ResultText { get; private set; } = "";
     public string SkippedText { get; private set; } = "";
@@ -65,6 +67,7 @@ public sealed class SourceRow : INotifyPropertyChanged
         Location = SourceInput.DisplayLocation(s.Location);
         IntervalIndex = Math.Max(0, IntervalChoice.All.ToList().FindIndex(c => c.Minutes == s.IntervalMinutes));
         AutoRefresh = s.AutoRefresh;
+        Enabled = s.Enabled;
         LastSuccessText = s.LastSuccess is { } t ? string.Format(Strings.Settings_LastRefresh, t.ToLocalTime().ToString("g")) : Strings.Settings_NeverRefreshed;
         // For EPG rows MatchedCount counts matched playlist channels, but ChannelCount counts EPG channels, so the total comes from the playlists.
         ResultText = s.LastSuccess is null ? "" : IsEpg
@@ -81,6 +84,13 @@ public sealed class SourceRow : INotifyPropertyChanged
     {
         IntervalIndex = index;
         AutoRefresh = auto;
+        Notice = notice;
+        ApplyError();
+    }
+
+    public void SetEnabled(bool on, string? notice)
+    {
+        Enabled = on;
         Notice = notice;
         ApplyError();
     }
@@ -212,6 +222,23 @@ public sealed class SettingsViewModel
         {
             App.Services.Log.Write("Saving the schedule failed: " + ex.Message);
             row.SetSchedule(oldIndex, oldAuto, Strings.Settings_SaveScheduleFailed);
+            return;
+        }
+        finally { _writes--; }
+        await ReloadAsync();
+    }
+
+    /// <summary>Like SetScheduleAsync: shown at once, rolled back with an inline message if saving fails. The reload also updates the playlist's url-tvg row.</summary>
+    public async Task SetEnabledAsync(SourceRow row, bool on)
+    {
+        if (on == row.Enabled) return;
+        row.SetEnabled(on, null);
+        _writes++;
+        try { await Task.Run(() => App.Services.Sources.SetEnabled(row.Id, on)); }
+        catch (Exception ex)
+        {
+            App.Services.Log.Write("Saving the enabled state failed: " + ex.Message);
+            row.SetEnabled(!on, Strings.Settings_SaveEnabledFailed);
             return;
         }
         finally { _writes--; }

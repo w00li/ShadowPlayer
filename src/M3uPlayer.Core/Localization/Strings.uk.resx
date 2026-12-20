@@ -249,6 +249,9 @@
   <data name="Interval_7d" xml:space="preserve">
     <value>7 днів</value>
   </data>
+  <data name="Settings_Enabled" xml:space="preserve">
+    <value>Список увімкнено</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Автоматичне оновлення</value>
   </data>
@@ -401,6 +404,9 @@
   </data>
   <data name="Settings_Error" xml:space="preserve">
     <value>Помилка: {0}</value>
+  </data>
+  <data name="Settings_SaveEnabledFailed" xml:space="preserve">
+    <value>Не вдалося зберегти, чи список увімкнено. Спробуйте ще раз.</value>
   </data>
   <data name="Settings_SaveScheduleFailed" xml:space="preserve">
     <value>Не вдалося зберегти налаштування оновлення. Спробуйте ще раз.</value>

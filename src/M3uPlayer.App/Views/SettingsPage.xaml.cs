@@ -253,4 +253,11 @@ public sealed partial class SettingsPage : Page
         if (toggle.Tag is not SourceRow row || toggle.IsOn == row.AutoRefresh) return;
         await Guard(() => _vm.SetScheduleAsync(row, row.IntervalIndex, toggle.IsOn));
     }
+
+    private async void Enabled_Toggled(object sender, RoutedEventArgs e)
+    {
+        var toggle = (ToggleSwitch)sender;
+        if (toggle.Tag is not SourceRow row || toggle.IsOn == row.Enabled) return;
+        await Guard(() => _vm.SetEnabledAsync(row, toggle.IsOn));
+    }
 }

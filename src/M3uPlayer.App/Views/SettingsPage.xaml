@@ -42,6 +42,8 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
+                        <ToggleSwitch Header="{l:Tr Key=Settings_Enabled}" Tag="{x:Bind}" IsOn="{x:Bind Enabled, Mode=OneWay}" Visibility="{x:Bind ShowEnabled}"
+                                      OnContent="{l:Tr Key=Settings_On}" OffContent="{l:Tr Key=Settings_Off}" Toggled="Enabled_Toggled" />
                         <ComboBox Header="{l:Tr Key=Settings_RefreshEvery}" Tag="{x:Bind}" Width="140" ItemsSource="{x:Bind vm:IntervalChoice.Labels}"
                                   SelectedIndex="{x:Bind IntervalIndex, Mode=OneWay}"
                                   SelectionChanged="Interval_Changed" />

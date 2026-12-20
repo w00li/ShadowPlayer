@@ -249,6 +249,9 @@
   <data name="Interval_7d" xml:space="preserve">
     <value>7 días</value>
   </data>
+  <data name="Settings_Enabled" xml:space="preserve">
+    <value>Lista activada</value>
+  </data>
   <data name="Settings_AutoRefresh" xml:space="preserve">
     <value>Actualización automática</value>
   </data>
@@ -401,6 +404,9 @@
   </data>
   <data name="Settings_Error" xml:space="preserve">
     <value>Error: {0}</value>
+  </data>
+  <data name="Settings_SaveEnabledFailed" xml:space="preserve">
+    <value>No se pudo guardar si la lista está activada. Inténtalo de nuevo.</value>
   </data>
   <data name="Settings_SaveScheduleFailed" xml:space="preserve">
     <value>No se pudo guardar la configuración de actualización. Inténtalo de nuevo.</value>
