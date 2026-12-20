@@ -167,10 +167,6 @@ public sealed partial class LiveViewModel : Observable, IDisposable
     public event Action? AutoStarted;
 
     // ---- lifecycle ----
-    /// <summary>
-    /// The page is shown. Done once the channel list and the selection are current, so the caller may resume playback after it:
-    /// a channel that was removed meanwhile must not start again.
-    /// </summary>
     /// <summary>False when the viewer turned the category pane off in Settings; the list then comes from <see cref="_forcedCategory"/>.</summary>
     public bool CategoryPaneOn { get; private set; } = true;
 
@@ -190,6 +186,10 @@ public sealed partial class LiveViewModel : Observable, IDisposable
         if (on != CategoryPaneOn) { CategoryPaneOn = on; Raise(nameof(CategoryPaneOn)); }
     }
 
+    /// <summary>
+    /// The page is shown. Done once the channel list and the selection are current, so the caller may resume playback after it:
+    /// a channel that was removed meanwhile must not start again.
+    /// </summary>
     public async Task StartAsync()
     {
         _tickTimer.Start();
@@ -256,6 +256,8 @@ public sealed partial class LiveViewModel : Observable, IDisposable
         var data = await Task.Run(() =>
         {
             var cats = _channels.Categories();
+            // A category that is hidden or gone (list disabled, refreshed, or a stale saved one) shows as "Wszystkie", the same pick ApplyCategories makes.
+            if (category.StartsWith("c:", StringComparison.Ordinal) && !cats.Any(c => !c.Hidden && "c:" + c.Name == category)) category = CategoryItem.AllKey;
             var (all, fav, any) = (_channels.CountAll(), _channels.CountFavorites(), _channels.CountAll(includeHidden: true));
             var nameMatches = new HashSet<string>();
             IReadOnlyList<Channel> list;
